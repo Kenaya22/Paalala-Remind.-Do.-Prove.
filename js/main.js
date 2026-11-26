@@ -11,7 +11,7 @@
     if (r.param) { P.alarm.snooze(r.param, 10); P.toast("Snoozed 10 minutes", "", "clock"); }
     R.go("today", true);
   });
-  ["welcome", "today", "add", "edit", "task", "calendar", "checkin", "settings", "about", "progress", "report"].forEach(function (n) {
+  ["welcome", "today", "add", "edit", "task", "calendar", "checkin", "settings", "about", "progress", "report", "help"].forEach(function (n) {
     R.on(n, function (r) {
       if (n !== "welcome" && n !== "about" && !P.settings.get().onboarded) return R.go("welcome", true);
       P.views[n](r);

@@ -102,7 +102,7 @@
     var html =
       '<section class="hero">' +
       '<div class="hero__top"><div><p class="hero__date">' + esc(P.date(iso, true)) + "</p><h1>" + esc(P.greeting()) + (s.name ? ", " + esc(s.name) : "") + "!</h1></div>" +
-      '<a class="icon-btn icon-btn--glass" href="#/settings" aria-label="Settings">' + icon("gear") + "</a></div>" +
+      '<div class="hero__btns"><a class="icon-btn icon-btn--glass" href="#/help" aria-label="Help and assistant">' + icon("chat") + '</a><a class="icon-btn icon-btn--glass" href="#/settings" aria-label="Settings">' + icon("gear") + "</a></div></div>" +
       '<div class="hero__row">' + ring(pct, done + "/" + sum.total, "done today") +
       '<div class="hero__stats"><p><span class="flame">' + icon("flame") + "</span><b>" + streak + "</b> day streak</p>" +
       "<p>" + icon("check") + "<b>" + sum.proven + "</b> proven</p>" +
@@ -658,6 +658,7 @@
     var s = P.settings.get(), q = s.quiet, notif = window.Notification ? Notification.permission : "unsupported";
     var days = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
     var html = head("Settings", "Make Paalala work your way") +
+      '<a class="card help-card" href="#/help"><span class="help-card__ic">' + icon("chat") + "</span><span><strong>Help &amp; Tanong kay Paalala</strong><small>How to use the app, and an assistant that answers your questions</small></span>" + icon("chev-r") + "</a>" +
       '<div class="card"><h3 class="h3">' + icon("user") + ' You</h3><label class="field"><span>Name</span><input class="input" name="name" value="' + esc(s.name) + '" data-input="set"></label>' +
       '<label class="field"><span>' + icon("globe") + 'Language</span><select class="input" name="lang" data-input="set"><option value="en"' + (s.lang !== "fil" ? " selected" : "") + '>English</option><option value="fil"' + (s.lang === "fil" ? " selected" : "") + ">Filipino</option></select></label></div>" +
       '<div class="card"><h3 class="h3">' + icon("briefcase") + " School / work hours</h3>" +

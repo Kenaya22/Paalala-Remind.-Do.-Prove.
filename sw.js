@@ -1,9 +1,9 @@
 /* Paalala service worker — works offline, opens the right screen from notifications.
    Bump VERSION when you publish changes. */
-const VERSION = "paalala-v5";
+const VERSION = "paalala-v6";
 const CORE = [
   "./", "./index.html", "./manifest.webmanifest", "./css/app.css",
-  "./js/core.js", "./js/data.js", "./js/proof.js", "./js/alarm.js", "./js/views.js", "./js/progress.js", "./js/extras.js", "./js/main.js",
+  "./js/core.js", "./js/data.js", "./js/proof.js", "./js/alarm.js", "./js/views.js", "./js/progress.js", "./js/extras.js", "./js/help.js", "./js/main.js",
   "./icons/logo.svg", "./icons/ka-logo.svg", "./icons/paalala-192.png", "./icons/paalala-512.png", "./icons/paalala-apple.png",
 ];
 self.addEventListener("install", (e) => {
