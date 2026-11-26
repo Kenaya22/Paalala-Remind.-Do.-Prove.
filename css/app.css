@@ -534,3 +534,4 @@ select.input { appearance: none; background-image: linear-gradient(45deg, transp
 .gitem p { padding: 0 16px 16px 46px; color: var(--text-2); font-size: 14.5px; }
 .gitem.flash { animation: flash 1.2s; }
 @keyframes flash { 30% { box-shadow: 0 0 0 4px var(--accent); } }
+.chat__av, .help-card__ic { font-size: 22px; line-height: 1; }

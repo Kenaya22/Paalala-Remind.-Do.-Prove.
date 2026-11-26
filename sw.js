@@ -1,6 +1,6 @@
 /* Paalala service worker — works offline, opens the right screen from notifications.
    Bump VERSION when you publish changes. */
-const VERSION = "paalala-v6";
+const VERSION = "paalala-v7";
 const CORE = [
   "./", "./index.html", "./manifest.webmanifest", "./css/app.css",
   "./js/core.js", "./js/data.js", "./js/proof.js", "./js/alarm.js", "./js/views.js", "./js/progress.js", "./js/extras.js", "./js/help.js", "./js/main.js",

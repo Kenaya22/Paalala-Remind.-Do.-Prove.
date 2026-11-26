@@ -1,5 +1,5 @@
 /* ==========================================================================
-   PAALALA — Help: a "How to use" guide and "Tanong kay Paalala", a chat
+   PAALALA — Help: a "How to use" guide and "Lolo Tanda", a wise chat
    assistant that answers in English or Filipino. It knows the app, reads
    your own tasks/progress, can add tasks from a sentence, and — on phones
    whose browser has a built-in AI — can try harder, general questions.
@@ -68,7 +68,7 @@
   P.views.help = function (r) {
     var fil = P.settings.get().lang === "fil";
     var html = '<header class="phead"><button class="icon-btn" type="button" data-action="back" aria-label="Back">' + icon("chev-l") + '</button><div class="phead__t"><h1>' + (fil ? "Tulong" : "Help") + "</h1><p>" + (fil ? "Paano gamitin at magtanong" : "How to use Paalala, and ask anything") + "</p></div></header>" +
-      '<div class="card chat"><div class="chat__head"><span class="chat__av">' + icon("chat") + "</span><div><strong>Tanong kay Paalala</strong><small>" + (fil ? "Magtanong sa English o Filipino" : "Ask in English or Filipino") + "</small></div></div>" +
+      '<div class="card chat"><div class="chat__head"><span class="chat__av" aria-hidden="true">👴</span><div><strong>Lolo Tanda</strong><small>' + (fil ? "Magtanong sa English o Filipino" : "Ask in English or Filipino") + "</small></div></div>" +
       '<div class="chat__log" id="chat-log" aria-live="polite"></div>' +
       '<div class="chat__chips">' + (fil ? ["Ano susunod ko?", "Ilan na tapos ko ngayon?", "Bakit walang tunog?", "Paano magdagdag ng gawain?"] : ["What's next?", "How many did I finish today?", "Why no sound?", "How do I prove with a photo?"]).map(function (q) {
         return '<button class="chip-q" type="button" data-action="ask-chip">' + esc(q) + "</button>";
@@ -79,8 +79,8 @@
         return '<details class="gitem" id="g-' + g.id + '"><summary>' + icon(g.icon) + "<span>" + esc(g.title) + "</span>" + icon("chev-r", "gitem__chev") + "</summary><p>" + esc(fil ? g.fil : g.en) + "</p></details>";
       }).join("") + "</div></section>";
     P.mount(html, "");
-    say("bot", fil ? "Kumusta" + (P.settings.get().name ? ", " + P.settings.get().name : "") + "! Ako si Paalala. Magtanong tungkol sa app, sa mga gawain mo, o sabihin “paalalahanan mo ako…” para magdagdag ng gawain."
-      : "Hi" + (P.settings.get().name ? " " + P.settings.get().name : "") + "! I'm Paalala. Ask me about the app or your tasks — or say “remind me to…” and I'll add it for you.");
+    say("bot", fil ? "Kumusta" + (P.settings.get().name ? ", " + P.settings.get().name : "") + "! Ako si Lolo Tanda — alam ko ang lahat tungkol sa Paalala at sa mga gawain mo, apo. Magtanong ka lang, o sabihin “paalalahanan mo ako…” at idadagdag ko."
+      : "Hi" + (P.settings.get().name ? " " + P.settings.get().name : "") + "! I'm Lolo Tanda — I know everything about Paalala and your tasks, apo. Ask me anything, or say “remind me to…” and I'll add it for you.");
     if (r.query.q) ask(r.query.q);
   };
 
@@ -205,7 +205,7 @@
       if (!LM) return Promise.resolve(null);
       var make = session ? Promise.resolve(session) : Promise.resolve(LM.availability ? LM.availability() : "available").then(function (a) {
         if (a === "unavailable" || a === "no") return null;
-        return LM.create({ initialPrompts: [{ role: "system", content: "You are Paalala, a friendly helper inside a Filipino reminder app (tasks with proof: photo, location, timer, checklist; alarms; night check-in; calendar). Answer briefly and simply" + (fil ? " in Filipino (Taglish is okay)." : " in English.") }] });
+        return LM.create({ initialPrompts: [{ role: "system", content: "You are Lolo Tanda, a wise, warm Filipino grandfather who helps people inside Paalala, a reminder app (tasks with proof: photo, location, timer, checklist; alarms; night check-in; calendar). Answer briefly and simply" + (fil ? " in Filipino (Taglish is okay)." : " in English.") }] });
       }).then(function (s) { session = s; return s; });
       return make.then(function (s) { return s ? Promise.race([s.prompt(q), new Promise(function (r) { setTimeout(function () { r(null); }, 25000); })]) : null; })
         .then(function (txt) {

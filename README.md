@@ -28,6 +28,7 @@ A free web app by **K & A Studios** that installs on phones like a normal app an
 - **Fair proof**: “new photo only” refuses old gallery photos, hints for dark or blurry photos, a time stamp on every proof photo, “Almost!” for nearly-finished checklists, and **Teach Paalala** when it doesn't recognize a correct photo.
 - **Notifications** with **Prove it** and **Snooze** buttons; after a few snoozes it offers to move the task instead.
 - **Progress**: points and levels (Baguhan → Alamat), 12 badges, weekly report with tips, habit grids, dark mode and accent themes you unlock by leveling up.
+- **Lolo Tanda**, the built-in helper who “knows everything”: answers questions about the app and your tasks in English or Filipino, and adds tasks when you say “paalalahanan mo ako…”. A how-to guide is on the Help screen.
 - **Filipino / English**, calendar export (.ics for Google Calendar) and a printable monthly report (save as PDF).
 
 Everything is saved **on the phone only** — no account, no server, free.
