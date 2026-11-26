@@ -49,7 +49,9 @@
     opts = opts || {};
     if (!window.Notification || Notification.permission !== "granted") return;
     var o = { body: body, tag: tag, icon: "icons/paalala-192.png", badge: "icons/paalala-192.png", silent: !!opts.silent, renotify: true,
-      vibrate: opts.vibrate || [200, 100, 200], data: { url: opts.url || "#/today" }, requireInteraction: !!opts.sticky };
+      vibrate: opts.vibrate || [200, 100, 200], data: { url: opts.url || "#/today", key: opts.key || null }, requireInteraction: !!opts.sticky };
+    // buttons right on the notification (Android/desktop Chrome): Prove it · Snooze 10 min
+    if (opts.key) o.actions = [{ action: "prove", title: "Prove it" }, { action: "snooze", title: "Snooze 10 min" }];
     if (navigator.serviceWorker && navigator.serviceWorker.controller) {
       navigator.serviceWorker.ready.then(function (r) { r.showNotification(title, o); }).catch(function () {});
     } else { try { new Notification(title, o); } catch (e) {} }
@@ -86,7 +88,8 @@
       this.stop();
       var title = kind === "follow" ? "Tapos na? " + occ.task.title : occ.task.title;
       var body = kind === "follow" ? "Did you finish? Show your proof to check it off." : (occ.task.time ? P.time(occ.task.time) + " · " : "") + "Time to do this." + (quiet ? "" : " Tap to start.");
-      notify(title, body, "task-" + occ.key, { silent: quiet, sticky: !quiet || important, url: "#/task/" + encodeURIComponent(occ.key), vibrate: important ? [400, 150, 400, 150, 400] : [200, 100, 200] });
+      // stays on the screen until you act on it (pinned), and comes back with every follow-up
+      notify(title, body, "task-" + occ.key, { silent: quiet, sticky: true, key: occ.key, url: "#/task/" + encodeURIComponent(occ.key), vibrate: important ? [400, 150, 400, 150, 400] : [200, 100, 200] });
       if (quiet) {
         vibrate(important ? [400, 150, 400, 150, 400] : [200, 100, 200]);
       } else {
@@ -105,7 +108,12 @@
     },
     stop: function () { clearInterval(loop); loop = null; ringing = null; vibrate(0); },
     ringingKey: function () { return ringing && ringing.key; },
-    snooze: function (key, min) { var s = snoozed(); s[key] = Date.now() + min * 60000; S.set("snooze", s); this.stop(); },
+    snooze: function (key, min) {
+      var s = snoozed(); s[key] = Date.now() + min * 60000; S.set("snooze", s);
+      var c = S.get("snoozeCount", {}); c[key] = (c[key] || 0) + 1; S.set("snoozeCount", c);
+      this.stop();
+    },
+    snoozeCount: function (key) { return S.get("snoozeCount", {})[key] || 0; },
     test: function () {
       var st = P.settings.get();
       if (isQuiet()) { vibrate([200, 100, 200]); P.toast("Quiet hours now", "During school/work it only buzzes and shows a pop-up.", "bell"); return; }

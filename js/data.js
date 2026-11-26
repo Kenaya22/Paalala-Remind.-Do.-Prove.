@@ -16,6 +16,9 @@
     followUp: 30,                // ask again N minutes after the task time if not proven
     sound: "chime",              // chime | bell | beep
     holidays: true,
+    theme: "light",               // light | dark
+    accent: "indigo",             // unlocked by leveling up
+    lang: "en",                   // en | fil
     onboarded: false,
   };
   P.settings = {
@@ -43,10 +46,16 @@
     food: { label: "Food / meal", words: ["eat", "kain", "lunch", "breakfast", "dinner", "meal", "cook", "luto", "food"], labels: ["plate", "pizza", "cheeseburger", "hotdog", "burrito", "carbonara", "potpie", "meat loaf", "soup bowl", "consomme", "hot pot", "guacamole", "ice cream", "trifle", "bagel", "French loaf", "banana", "orange", "lemon", "pineapple", "Granny Smith", "strawberry", "broccoli", "head cabbage", "frying pan", "wok", "mixing bowl", "dining table"] },
     exercise: { label: "Exercise / gym", words: ["exercise", "gym", "workout", "ehersisyo", "run", "takbo", "jog", "bike", "walk", "lakad", "sport"], labels: ["dumbbell", "barbell", "horizontal bar", "parallel bars", "balance beam", "punching bag", "running shoe", "sweatshirt", "jersey", "mountain bike", "bicycle-built-for-two", "basketball", "volleyball", "soccer ball", "racket", "tennis ball", "swimming trunks", "treadmill"] },
     laundry: { label: "Laundry / clothes", words: ["laundry", "laba", "clothes", "damit", "fold", "tupi", "iron", "plantsa"], labels: ["washer", "clothes dryer", "iron", "jersey", "sweatshirt", "T-shirt", "cardigan", "jean", "miniskirt", "pajama", "suit", "wool", "velvet", "apron", "laundry basket", "hamper", "hanger", "bath towel"] },
-    plants: { label: "Plants / garden", words: ["plant", "halaman", "water", "dilig", "garden", "hardin"], labels: ["pot", "daisy", "vase", "greenhouse", "lakeside", "rapeseed", "corn", "ear", "hay", "picket fence", "watering can", "acorn squash", "cucumber", "zucchini"] },
+    plants: { label: "Plants / garden", words: ["plant", "halaman", "dilig", "garden", "hardin"], labels: ["pot", "daisy", "vase", "greenhouse", "lakeside", "rapeseed", "corn", "ear", "hay", "picket fence", "watering can", "acorn squash", "cucumber", "zucchini"] },
     pet: { label: "Pet care", words: ["dog", "aso", "cat", "pusa", "pet", "feed", "pakain"], labels: ["golden retriever", "Labrador retriever", "Chihuahua", "pug", "beagle", "Shih-Tzu", "Pomeranian", "tabby", "tiger cat", "Persian cat", "Egyptian cat", "Siamese cat", "dog", "cat", "goldfish", "bird"] },
     trash: { label: "Trash taken out", words: ["trash", "basura", "garbage", "tapon"], labels: ["ashcan", "plastic bag", "bucket", "barrel", "carton", "packet", "crate"] },
     clean: { label: "Cleaned floor / bathroom", words: ["mop", "walis", "sweep", "floor", "sahig", "bathroom", "cr", "banyo", "toilet"], labels: ["mop", "broom", "swab", "bucket", "toilet seat", "toilet tissue", "bathtub", "shower curtain", "washbasin", "tub", "plunger", "vacuum"] },
+    dressed: { label: "Dressed / uniform", words: ["dress", "bihis", "uniform", "ligo", "bath", "ready", "handa", "outfit"], labels: ["jersey", "suit", "sweatshirt", "cardigan", "trench coat", "lab coat", "military uniform", "academic gown", "abaya", "bow tie", "Windsor tie", "jean", "miniskirt", "running shoe", "loafer", "sandal", "sunglasses", "wig"] },
+    water: { label: "Drinking water", words: ["water", "tubig", "drink", "inom", "hydrate"], labels: ["water bottle", "water jug", "beer glass", "goblet", "cup", "coffee mug", "pitcher", "pop bottle", "measuring cup", "water tower"] },
+    groceries: { label: "Groceries / shopping", words: ["grocery", "groceries", "palengke", "market", "bili", "buy", "shop", "pamili"], labels: ["grocery store", "shopping basket", "shopping cart", "paper towel", "plastic bag", "carton", "banana", "orange", "lemon", "pineapple", "head cabbage", "broccoli", "bell pepper", "cucumber", "packet", "bakery", "butcher shop", "confectionery"] },
+    vehicle: { label: "Car / bike / motorcycle", words: ["car", "kotse", "bike", "bisikleta", "motor", "wash car", "carwash", "linis kotse"], labels: ["sports car", "convertible", "minivan", "jeep", "pickup", "cab", "beach wagon", "limousine", "car wheel", "moped", "motor scooter", "mountain bike", "tricycle", "crash helmet", "car mirror", "grille"] },
+    bag: { label: "Bag / things packed", words: ["bag", "pack", "bag", "gamit", "dala", "baon"], labels: ["backpack", "mailbag", "purse", "wallet", "pencil box", "lunch box", "water bottle", "notebook", "laptop", "umbrella", "sunglasses", "cellular telephone"] },
+    medicine: { label: "Medicine / vitamins", words: ["medicine", "gamot", "vitamin", "bitamina", "pill", "tablet", "inhaler"], labels: ["pill bottle", "medicine chest", "syringe", "band aid", "lotion", "sunscreen", "water bottle", "cup"] },
     other: { label: "Something else (no auto-check)", words: [], labels: [] },
   };
   P.guessPhotoKind = function (title) {
@@ -110,6 +119,14 @@
       var copy = Object.assign({}, task, { id: null, date: toIso, repeat: "none", skipDates: [], movedFrom: task.id });
       this.save(copy);
     },
+  };
+
+  // move one occurrence to another day and/or time (one-off tasks move; repeating tasks get a one-off copy)
+  P.tasks.reschedule = function (task, fromIso, toIso, time) {
+    if (!task.repeat || task.repeat === "none") { task.date = toIso; if (time) task.time = time; return this.save(task); }
+    task.skipDates = (task.skipDates || []).concat([fromIso]);
+    this.save(task);
+    return this.save(Object.assign({}, task, { id: null, date: toIso, time: time || task.time, repeat: "none", skipDates: [], movedFrom: task.id }));
   };
 
   /* ---------- Results: did you finish? (one per task per day) ---------- */

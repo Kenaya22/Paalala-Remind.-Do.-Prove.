@@ -96,7 +96,7 @@
   function photoCheck(task, src) {
     var kind = P.PHOTO_KINDS[task.proof.kind || "other"] || P.PHOTO_KINDS.other;
     var extra = String(task.proof.keywords || "").toLowerCase().split(/[,;]+/).map(function (s) { return s.trim(); }).filter(Boolean);
-    var want = kind.labels.map(function (l) { return l.toLowerCase(); }).concat(extra);
+    var want = kind.labels.map(function (l) { return l.toLowerCase(); }).concat(extra).concat(task.proof.learned || []);
     if (!want.length) return Promise.resolve({ verified: false, checked: false, why: "Saved. This kind of photo isn't checked automatically." });
     return P.loadImg(src).then(classify).then(function (preds) {
       var seen = preds.map(function (p) { return { name: p.className.split(",")[0], all: p.className.toLowerCase(), prob: p.probability }; });
@@ -173,9 +173,17 @@
       else if (type === "timer") job = Promise.resolve({ checked: true, verified: (input.minutes || 0) >= (task.proof.minutes || 1), why: "Focused for " + P.dur(input.minutes || 0) + "." });
       else if (type === "checklist") {
         var items = task.proof.items || [], done = (input.items || []).filter(Boolean).length;
-        job = Promise.resolve({ checked: true, verified: items.length > 0 && done === items.length, why: done + " of " + items.length + " items ticked." });
+        var all = items.length > 0 && done === items.length;
+        job = Promise.resolve({ checked: true, verified: all, partial: !all && done >= items.length / 2,
+          why: all ? "All " + items.length + " items ticked." : done >= items.length / 2 ? "Almost — " + done + " of " + items.length + " ticked." : done + " of " + items.length + " items ticked." });
       } else job = Promise.resolve({ checked: true, verified: true, why: "Marked as done." });
 
+      // "new photo only": refuse photos that were taken a while ago (e.g. picked from the gallery)
+      if (task.proof.live && (input.ages || []).some(function (a) { return a > 15 * 60000; })) {
+        var age = Math.max.apply(null, input.ages);
+        job = Promise.resolve({ verified: false, checked: true, old: true,
+          why: "This photo is from " + (age > 864e5 ? Math.round(age / 864e5) + " day(s)" : age > 36e5 ? Math.round(age / 36e5) + " hour(s)" : Math.round(age / 60000) + " minutes") + " ago. This task needs a new photo taken now." });
+      }
       // handle a checker that fails to load right away (offline, old phone)
       var FAIL = "We couldn't check it right now — you may be offline, or the photo checker is still downloading. Try again, or save it as not verified.";
       job = job.then(null, function () { return { verified: false, checked: false, why: FAIL }; });
@@ -190,18 +198,57 @@
         return job.then(function (r) { r.hashes = hs; return r; });
       });
     },
-    // save photos to IndexedDB and store the result
+    // save photos to IndexedDB (with a time stamp like a receipt) and store the result
     save: function (occ, check, input) {
       var ids = (input.photos || []).map(function () { return "ph_" + P.uid(); });
-      return Promise.all((input.photos || []).map(function (src, i) { return P.photos.put(ids[i], src); })).then(function () {
+      var labels = occ.task.proof.type === "beforeafter" ? ["BEFORE", "AFTER"] : [];
+      return Promise.all((input.photos || []).map(function (src, i) {
+        return P.proof.stamp(src, (labels[i] ? labels[i] + " · " : "") + occ.task.title, check.verified).then(function (out) { return P.photos.put(ids[i], out); });
+      })).then(function () {
         var prev = P.results.get(occ.key);
         if (prev && prev.proof) (prev.proof.photos || []).forEach(P.photos.del);
         return P.results.set(occ.key, {
           status: check.verified ? "done" : "unverified",
-          proof: { type: occ.task.proof && occ.task.proof.type || "none", verified: !!check.verified, checked: !!check.checked, why: check.why, score: check.score,
+          proof: { type: occ.task.proof && occ.task.proof.type || "none", verified: !!check.verified, checked: !!check.checked, why: check.why, score: check.score, partial: !!check.partial, taught: !!check.taught,
             seen: check.seen, text: check.text, meters: check.meters, minutes: input.minutes, items: input.items, photos: ids, hashes: check.hashes || [] },
         });
       });
+    },
+    // "teach it": remember what the recognizer saw so similar photos pass next time
+    learn: function (task, seen) {
+      var t = P.tasks.get(task.id) || task;
+      t.proof.learned = (t.proof.learned || []).concat((seen || []).map(function (s) { return String(s).toLowerCase(); }))
+        .filter(function (v, i, a) { return v && a.indexOf(v) === i; }).slice(-20);
+      P.tasks.save(t);
+      return t;
+    },
+    // light and sharpness check, shown as a hint before checking
+    quality: function (src) {
+      return P.loadImg(src).then(function (img) {
+        var n = 64, g = gray(img, n), mean = g.reduce(function (a, b) { return a + b; }, 0) / g.length, lap = [], x, y;
+        for (y = 1; y < n - 1; y++) for (x = 1; x < n - 1; x++) lap.push(4 * g[y * n + x] - g[y * n + x - 1] - g[y * n + x + 1] - g[(y - 1) * n + x] - g[(y + 1) * n + x]);
+        var m = lap.reduce(function (a, b) { return a + b; }, 0) / lap.length, v = lap.reduce(function (a, b) { return a + (b - m) * (b - m); }, 0) / lap.length;
+        return { dark: mean < 45, bright: mean > 235, blurry: v < 40, mean: Math.round(mean), sharp: Math.round(v) };
+      });
+    },
+    // write "✓ Paalala · task · date time" across the bottom of a proof photo
+    stamp: function (src, text, ok) {
+      return P.loadImg(src).then(function (img) {
+        var c = document.createElement("canvas"); c.width = img.width; c.height = img.height;
+        var x = c.getContext("2d"), h = Math.max(28, Math.round(img.height * 0.07));
+        x.drawImage(img, 0, 0);
+        x.fillStyle = "rgba(20,16,60,.72)"; x.fillRect(0, img.height - h, img.width, h);
+        x.fillStyle = ok ? "#F5A524" : "#FCD34D"; x.font = "800 " + Math.round(h * 0.42) + "px sans-serif"; x.textBaseline = "middle";
+        var when = new Date().toLocaleString("en-PH", { month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit" });
+        var label = (ok ? "✓ " : "") + "Paalala";
+        x.fillText(label, h * 0.4, img.height - h / 2);
+        var w = x.measureText(label).width;
+        x.fillStyle = "#fff"; x.font = "600 " + Math.round(h * 0.36) + "px sans-serif";
+        var rest = " · " + text + " · " + when, max = img.width - w - h * 0.8;
+        while (x.measureText(rest).width > max && rest.length > 8) rest = rest.slice(0, -2);
+        x.fillText(rest, h * 0.4 + w, img.height - h / 2);
+        return c.toDataURL("image/jpeg", 0.8);
+      }).catch(function () { return src; });
     },
     preload: function (type) { // start downloading the checker while the user takes the photo
       if (type === "photo") script(LIBS.tf, 40000).then(function () { return script(LIBS.mobilenet, 30000); }).catch(function () {});

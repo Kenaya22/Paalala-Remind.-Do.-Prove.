@@ -22,6 +22,14 @@ A free web app by **K & A Studios** that installs on phones like a normal app an
 - **Calendar** for birthdays, anniversaries, exams and appointments (reminders 7 days, 1 day and on the day) plus Philippine holidays.
 - Repeating tasks (daily, weekdays, weekly, monthly), heads-up reminders, quick-add templates, backup and restore.
 
+- **Smart typing**: write a task like a text — “hugas pinggan 7pm araw-araw”, “study 45 min bukas 8pm”, “pack bag: ID, charger, payong 9pm” — and Paalala fills in the time, day, repeat and proof.
+- **Template packs**: Student, Working, Household and Health starter sets.
+- **Exam → study plan**: add an exam and Paalala creates focus-timer study sessions on the days before.
+- **Fair proof**: “new photo only” refuses old gallery photos, hints for dark or blurry photos, a time stamp on every proof photo, “Almost!” for nearly-finished checklists, and **Teach Paalala** when it doesn't recognize a correct photo.
+- **Notifications** with **Prove it** and **Snooze** buttons; after a few snoozes it offers to move the task instead.
+- **Progress**: points and levels (Baguhan → Alamat), 12 badges, weekly report with tips, habit grids, dark mode and accent themes you unlock by leveling up.
+- **Filipino / English**, calendar export (.ics for Google Calendar) and a printable monthly report (save as PDF).
+
 Everything is saved **on the phone only** — no account, no server, free.
 
 ## Good to know
@@ -39,6 +47,8 @@ js/data.js            settings, tasks, repeat rules, results, events, PH holiday
 js/proof.js           proof checking (photo, before/after, text, location, timer, checklist)
 js/alarm.js           alarms, sounds, quiet hours, follow-ups, night check-in, event reminders
 js/views.js           screens: welcome, today, add/edit, task & proof, calendar, check-in, settings, about
+js/progress.js        points, levels, badges, weekly report, habits, themes
+js/extras.js          Filipino/English, smart typing, packs, exam study plans, .ics export, monthly report
 js/main.js            startup, routes, install, offline
 sw.js                 offline cache (bump VERSION after changes)
 manifest.webmanifest  install settings

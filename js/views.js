@@ -17,6 +17,7 @@
     $$("[data-nav]").forEach(function (a) { a.classList.toggle("is-active", a.dataset.nav === nav); });
     hydratePhotos(v);
   }
+  P.mount = mount;
   function head(title, sub, opts) {
     opts = opts || {};
     return '<header class="phead">' + (opts.back ? '<button class="icon-btn" type="button" data-action="back" aria-label="Back">' + icon("chev-l") + "</button>" : "") +
@@ -107,6 +108,7 @@
       "<p>" + icon("check") + "<b>" + sum.proven + "</b> proven</p>" +
       (sum.unverified ? "<p>" + icon("alert") + "<b>" + sum.unverified + "</b> not verified</p>" : "") +
       (quiet ? '<p class="hero__quiet">' + icon("vibrate") + "Quiet hours: buzz only</p>" : "") + "</div></div></section>" +
+      P.smartBox() +
       (state.missed.length ? '<div class="missed">' + icon("alert") + "<div><strong>Missed while away</strong>" + state.missed.map(function (o) {
         return '<a href="#/task/' + encodeURIComponent(o.key) + '">' + esc(o.task.title) + " · " + P.time(o.task.time) + "</a>";
       }).join("") + "</div></div>" : "") +
@@ -136,7 +138,7 @@
     { title: "Take my medicine", time: "08:00", proof: { type: "none" }, icon: "pill", repeat: "daily" },
   ];
   function templatesBlock() {
-    return '<section class="sec"><div class="sec__head"><h2>Quick add</h2></div><div class="templates">' + TEMPLATES.map(function (t, i) {
+    return '<section class="sec"><div class="sec__head"><h2>Quick add</h2></div>' + P.packsBlock() + '<div class="templates">' + TEMPLATES.map(function (t, i) {
       return '<button class="tpl" type="button" data-action="template" data-i="' + i + '">' + icon(t.icon) + "<span>" + esc(t.title) + "</span></button>";
     }).join("") + "</div></section>";
   }
@@ -197,10 +199,11 @@
       return '<div class="pconf"><label class="field"><span>The photo should show</span><select class="input" name="kind" data-input="pconf">' + Object.keys(P.PHOTO_KINDS).map(function (k) {
         return '<option value="' + k + '"' + (pf.kind === k ? " selected" : "") + ">" + esc(P.PHOTO_KINDS[k].label) + "</option>";
       }).join("") + "</select></label>" +
-        '<label class="field"><span>Extra things to look for <em>optional</em></span><input class="input" name="keywords" data-input="pconf" placeholder="e.g. bicycle, umbrella" value="' + esc(pf.keywords || "") + '"></label></div>';
+        '<label class="field"><span>Extra things to look for <em>optional</em></span><input class="input" name="keywords" data-input="pconf" placeholder="e.g. bicycle, umbrella" value="' + esc(pf.keywords || "") + '"></label>' + liveSwitch(pf) +
+        ((pf.learned || []).length ? '<p class="fine">Learned from your confirmed photos: ' + esc(pf.learned.slice(-6).join(", ")) + ' <button class="link" type="button" data-action="forget-learned">Forget</button></p>' : "") + "</div>";
     }
-    if (pf.type === "text") return '<div class="pconf"><label class="field"><span>Words that should appear <em>optional</em></span><input class="input" name="keywords" data-input="pconf" placeholder="e.g. Math, Quiz 3" value="' + esc(pf.keywords || "") + '"></label><p class="fine">Leave empty and we check for words from the task name, or any written work.</p></div>';
-    if (pf.type === "beforeafter") return '<div class="pconf"><p class="fine">Take a BEFORE photo when you start and an AFTER photo from the same spot when you finish.</p></div>';
+    if (pf.type === "text") return '<div class="pconf"><label class="field"><span>Words that should appear <em>optional</em></span><input class="input" name="keywords" data-input="pconf" placeholder="e.g. Math, Quiz 3" value="' + esc(pf.keywords || "") + '"></label><p class="fine">Leave empty and we check for words from the task name, or any written work.</p>' + liveSwitch(pf) + "</div>";
+    if (pf.type === "beforeafter") return '<div class="pconf"><p class="fine">Take a BEFORE photo when you start and an AFTER photo from the same spot when you finish.</p>' + liveSwitch(pf) + "</div>";
     if (pf.type === "location") {
       var pl = pf.place;
       return '<div class="pconf">' + (pl ? '<div class="place">' + icon("pin") + "<div><strong>" + esc(pl.label || "Saved place") + "</strong><small>Within " + (pl.radius || 150) + " m · " + pl.lat.toFixed(4) + ", " + pl.lng.toFixed(4) + "</small></div></div>" : "") +
@@ -214,6 +217,10 @@
     if (pf.type === "checklist") return '<div class="pconf"><label class="field"><span>Items (one per line)</span><textarea class="input" rows="4" name="items" data-input="pconf" placeholder="ID&#10;Notebook&#10;Charger">' + esc((pf.items || []).join("\n")) + "</textarea></label></div>";
     return "";
   }
+  function liveSwitch(pf) {
+    return '<label class="switch"><span><strong>' + icon("camera") + ' New photo only</strong><small>Photos must be taken now — old gallery photos are refused</small></span><input type="checkbox" name="live" data-input="pconf"' + (pf.live ? " checked" : "") + '><span class="switch__ui"></span></label>';
+  }
+  P.actions["forget-learned"] = function () { state.draft.proof.learned = []; $("#pconf").innerHTML = proofConfig(state.draft); P.toast("Forgotten", "Paalala will use the standard check again.", "undo"); };
   P.inputs.draft = function (el) {
     var d = state.draft;
     d[el.name] = el.type === "checkbox" ? el.checked : el.value;
@@ -232,6 +239,7 @@
   P.inputs.pconf = function (el) {
     var pf = state.draft.proof;
     if (el.name === "kind") { pf.kind = el.value; pf.kindTouched = true; }
+    else if (el.name === "live") pf.live = el.checked;
     else if (el.name === "keywords") pf.keywords = el.value;
     else if (el.name === "minutes") pf.minutes = Math.max(1, Math.min(240, Number(el.value) || 25));
     else if (el.name === "items") pf.items = el.value.split("\n").map(function (s) { return s.trim(); }).filter(Boolean);
@@ -298,6 +306,7 @@
       "<li>" + icon("repeat") + "If not proven, asks again every " + P.settings.get().followUp + " min (3 times)</li>" +
       "<li>" + icon("vibrate") + (t.important ? "Important: strong buzz during school/work" : "During school/work hours: buzz only") + "</li></ul></div>";
     mount(html, "");
+    if (r.query.prove && (!res || res.status !== "done")) setTimeout(function () { P.prove(o.key); }, 150);
   };
   function proofHint(t) {
     var pf = t.proof;
@@ -343,7 +352,7 @@
     P.alarm.stop();
     var type = o.task.proof.type;
     if (type === "none") { finish(o, { verified: true, checked: true, why: "Marked as done." }, {}); return; }
-    state.proof = { key: key, photos: [], items: (o.task.proof.items || []).map(function () { return false; }) };
+    state.proof = { key: key, photos: [], ages: [], hints: [], items: (o.task.proof.items || []).map(function () { return false; }) };
     P.proof.preload(type);
     var drafts = P.store.get("before", {});
     if (type === "beforeafter" && drafts[key]) P.photos.get(drafts[key]).then(function (src) { if (src) { state.proof.photos[0] = src; renderProof(o); } });
@@ -353,8 +362,10 @@
     var t = o.task, type = t.proof.type, st = state.proof, body = "";
     var shot = function (i, label) {
       var src = st.photos[i];
-      return '<label class="snap' + (src ? " has-photo" : "") + '">' + (src ? '<img src="' + src + '" alt="">' : icon("camera") + "<b>" + label + "</b><small>Tap to open the camera</small>") +
-        '<input type="file" accept="image/*" capture="environment" data-input="snap" data-i="' + i + '" hidden></label>';
+      var hint = st.hints[i];
+      return '<div class="snapbox"><label class="snap' + (src ? " has-photo" : "") + '">' + (src ? '<img src="' + src + '" alt="">' : icon("camera") + "<b>" + label + "</b><small>Tap to open the camera</small>") +
+        '<input type="file" accept="image/*" capture="environment" data-input="snap" data-i="' + i + '" hidden></label>' +
+        (hint ? '<p class="hint">' + icon("alert") + esc(hint) + "</p>" : "") + "</div>";
     };
     if (type === "photo" || type === "text") {
       body = '<p class="muted">' + esc(type === "photo" ? "Take a photo showing: " + (P.PHOTO_KINDS[t.proof.kind] || P.PHOTO_KINDS.other).label.toLowerCase() + "." : "Take a clear, close photo of your written work in good light.") + "</p>" + shot(0, "Take photo");
@@ -379,10 +390,15 @@
   P.inputs.snap = function (el) {
     var f = el.files && el.files[0];
     if (!f) return;
+    var i = Number(el.dataset.i);
+    state.proof.ages[i] = f.lastModified ? Math.max(0, Date.now() - f.lastModified) : 0;
     P.readImage(f, 900, 0.78).then(function (src) {
-      state.proof.photos[Number(el.dataset.i)] = src;
-      renderProof(findOcc(state.proof.key));
-    }).catch(function (e) { P.toast("Photo not added", e.message, "alert", "warn"); });
+      state.proof.photos[i] = src;
+      return P.proof.quality(src).then(function (q) {
+        state.proof.hints[i] = q.dark ? "Looks too dark — turn on a light or move to a brighter spot." : q.bright ? "Too bright — avoid pointing at a lamp or the sun." : q.blurry ? "Looks blurry — hold steady and tap to focus." : "";
+      }, function () {});
+    }).then(function () { renderProof(findOcc(state.proof.key)); })
+      .catch(function (e) { P.toast("Photo not added", e.message, "alert", "warn"); });
   };
   P.inputs["check-item"] = function (el) { state.proof.items[Number(el.dataset.i)] = el.checked; };
   P.actions["save-before"] = function () {
@@ -396,19 +412,28 @@
     var o = findOcc(state.proof.key), out = $("#proof-out");
     el.disabled = true;
     out.innerHTML = '<div class="checking"><span class="spinner spinner--lg"></span><strong>' + checkingText(o.task.proof.type) + "</strong><small>Checking happens on your phone.</small></div>";
-    var input = { photos: state.proof.photos.filter(Boolean), items: state.proof.items, minutes: state.proof.done };
+    var input = { photos: state.proof.photos.filter(Boolean), ages: state.proof.ages.filter(function (a, i) { return state.proof.photos[i]; }), items: state.proof.items, minutes: state.proof.done };
     P.proof.check(o.task, input, o.key).then(function (res) {
       state.proof.last = res;
       if (res.verified) { finish(o, res, input); return; }
       el.disabled = false;
-      out.innerHTML = '<div class="verdict verdict--' + (res.checked ? "bad" : "warn") + '">' + icon(res.checked ? "x" : "alert") + "<div><strong>" + (res.checked ? "Not quite" : "Couldn't check") + "</strong><p>" + esc(res.why) + "</p></div></div>" +
-        '<div class="row-actions">' + (res.reused ? "" : '<button class="btn btn--ghost" type="button" data-action="proof-anyway">' + icon("alert") + "Save anyway (not verified)</button>") + "</div>";
+      out.innerHTML = '<div class="verdict verdict--' + (res.partial ? "warn" : res.checked ? "bad" : "warn") + '">' + icon(res.checked && !res.partial ? "x" : "alert") + "<div><strong>" + (res.partial ? "Almost!" : res.checked ? "Not quite" : "Couldn't check") + "</strong><p>" + esc(res.why) + "</p>" +
+        (res.seen && res.seen.length ? "<small>We see: " + esc(res.seen.join(", ")) + "</small>" : "") + "</div></div>" +
+        '<div class="row-actions">' + (o.task.proof.type === "photo" && res.checked && res.seen && res.seen.length ? '<button class="btn btn--ghost" type="button" data-action="proof-teach">' + icon("check") + "It's correct — teach Paalala</button>" : "") +
+        (res.reused || res.old ? "" : '<button class="btn btn--ghost" type="button" data-action="proof-anyway">' + icon("alert") + "Save anyway (not verified)</button>") + "</div>";
       el.innerHTML = icon("refresh") + "Try again";
     });
   };
   function checkingText(type) {
     return type === "photo" ? "Looking at your photo…" : type === "text" ? "Reading your written work…" : type === "beforeafter" ? "Comparing before and after…" : type === "location" ? "Checking where you are…" : "Checking…";
   }
+  P.actions["proof-teach"] = function () {
+    var o = findOcc(state.proof.key), last = state.proof.last || {};
+    P.proof.learn(o.task, last.seen);
+    o = findOcc(state.proof.key);
+    var res = Object.assign({}, last, { verified: true, taught: true, why: "Confirmed by you. Paalala will recognize photos like this next time." });
+    finish(o, res, { photos: state.proof.photos.filter(Boolean), items: state.proof.items });
+  };
   P.actions["proof-anyway"] = function () {
     var o = findOcc(state.proof.key), res = Object.assign({}, state.proof.last, { verified: false });
     finish(o, res, { photos: state.proof.photos.filter(Boolean), items: state.proof.items, minutes: state.proof.done });
@@ -468,6 +493,7 @@
         '<h2 id="alarm-title">' + esc(o.task.title) + "</h2>" +
         "<p>" + (follow ? "Did you finish? Send your proof to check it off." : "Prove it with " + esc(P.PROOF[o.task.proof.type].short.toLowerCase()) + " when you're done.") + "</p>" +
         (opts.strict ? '<p class="alarm__strict">' + icon("shield") + "Strict mode: keeps ringing until you send proof.</p>" : "") +
+        (P.alarm.snoozeCount(o.key) >= 2 ? smartSnooze(o) : "") +
         '<div class="alarm__btns"><button class="btn btn--primary btn--lg btn--block" type="button" data-action="alarm-prove" data-key="' + esc(o.key) + '">' + icon("shield") + (follow ? "Yes — show proof" : "Done — prove it") + "</button>" +
         (opts.strict ? "" : '<button class="btn btn--light btn--block" type="button" data-action="alarm-ok" data-key="' + esc(o.key) + '">' + icon("play") + (follow ? "Not yet" : "Starting now") + "</button>") +
         '<button class="btn btn--light btn--block" type="button" data-action="alarm-snooze" data-key="' + esc(o.key) + '">' + icon("clock") + "Snooze 10 min</button></div></div>";
@@ -482,6 +508,24 @@
       P.sheet.open("Kumusta ang araw mo?", '<p class="muted">It\'s bedtime. Check what you finished today and plan tomorrow.</p><div class="row-actions"><a class="btn btn--primary" href="#/checkin">' + icon("moon") + 'Night check-in</a><button class="btn btn--ghost" type="button" data-action="close-sheet">Later</button></div>');
     },
   };
+  // after a few snoozes, offer to move the task instead of snoozing again
+  function smartSnooze(o) {
+    var n = P.alarm.snoozeCount(o.key), now = new Date(), opts = [];
+    var later = new Date(now.getTime() + 60 * 60000);
+    if (later.getDate() === now.getDate()) opts.push([P.pad(later.getHours()) + ":" + P.pad(later.getMinutes()), "In 1 hour", o.date]);
+    if (now.getHours() < 19) opts.push(["20:00", "Tonight 8 PM", o.date]);
+    opts.push([o.task.time || "08:00", "Tomorrow", P.addDays(o.date, 1)]);
+    return '<div class="alarm__move"><p>' + icon("repeat") + "Snoozed " + n + " times. Move it instead?</p><div>" + opts.map(function (x) {
+      return '<button class="btn btn--light btn--sm" type="button" data-action="alarm-move" data-key="' + esc(o.key) + '" data-time="' + x[0] + '" data-date="' + x[2] + '">' + x[1] + "</button>";
+    }).join("") + "</div></div>";
+  }
+  P.actions["alarm-move"] = function (el) {
+    var o = findOcc(el.dataset.key);
+    P.tasks.reschedule(o.task, o.date, el.dataset.date, el.dataset.time);
+    P.alarm.stop(); P.ui.closeAlarm();
+    P.toast("Moved", o.task.title + " → " + P.rel(el.dataset.date) + " " + P.time(el.dataset.time), "repeat");
+    P.router.resolve();
+  };
   P.actions["alarm-prove"] = function (el) { P.alarm.stop(); P.ui.closeAlarm(); P.prove(el.dataset.key); };
   P.actions["alarm-ok"] = function () { P.alarm.stop(); P.ui.closeAlarm(); };
   P.actions["alarm-snooze"] = function (el) { P.alarm.snooze(el.dataset.key, 10); P.ui.closeAlarm(); P.toast("Snoozed 10 minutes", "", "clock"); };
@@ -490,6 +534,7 @@
      NIGHT CHECK-IN
      ====================================================================== */
   P.views.checkin = function (r) {
+    var seen = P.store.get("checkins", []); if (seen.indexOf(P.today()) < 0) { seen.push(P.today()); P.store.set("checkins", seen.slice(-60)); }
     var iso = r.query.d || P.today(), s = P.results.summary(iso), tom = P.addDays(iso, 1), tlist = P.tasks.on(tom);
     var done = s.proven + s.unverified, pct = s.total ? done / s.total : 0;
     var open = s.list.filter(function (o) { return !o.result; });
@@ -576,7 +621,7 @@
       '<label class="field"><span>Title</span><input class="input" name="title" value="' + esc(e.title) + '" placeholder="e.g. Mama\'s birthday" required autofocus></label>' +
       '<div class="type-pick">' + Object.keys(P.EVENT_TYPES).filter(function (k) { return k !== "holiday"; }).map(function (k) {
         return '<label class="pp"><input type="radio" name="type" value="' + k + '"' + (e.type === k ? " checked" : "") + ' data-input="ev-type"><span>' + icon(P.EVENT_TYPES[k].icon) + "<b>" + P.EVENT_TYPES[k].label + "</b></span></label>";
-      }).join("") + "</div>" +
+      }).join("") + "</div>" + P.studyPlanFields(e) +
       '<div class="grid2"><label class="field"><span>Date</span><input class="input" type="date" name="date" value="' + e.date + '"></label><label class="field"><span>Time (optional)</span><input class="input" type="time" name="time" value="' + esc(e.time || "") + '"></label></div>' +
       '<label class="field"><span>Repeat</span><select class="input" name="repeat">' + ["none", "weekly", "monthly", "yearly"].map(function (k) { return '<option value="' + k + '"' + (e.repeat === k ? " selected" : "") + ">" + P.REPEAT[k] + "</option>"; }).join("") + "</select></label>" +
       '<div class="field"><span>Remind me</span><div class="days-pick">' + [[7, "7 days before"], [3, "3 days before"], [1, "1 day before"], [0, "On the day"]].map(function (x) {
@@ -586,17 +631,25 @@
       '<button class="btn btn--primary btn--block" type="submit">' + icon("check") + "Save event</button>" +
       (e.id ? '<button class="btn btn--ghost btn--block danger" type="button" data-action="event-delete" data-id="' + e.id + '">' + icon("trash") + "Delete event</button>" : "") + "</form>", { size: "tall" });
   }
-  P.inputs["ev-type"] = function (el) { var f = el.form; if (f.repeat) f.repeat.value = el.value === "birthday" || el.value === "anniversary" ? "yearly" : "none"; };
+  P.inputs["ev-type"] = function (el) {
+    var f = el.form; if (f.repeat) f.repeat.value = el.value === "birthday" || el.value === "anniversary" ? "yearly" : "none";
+    var st = $("#study"); if (st) st.hidden = el.value !== "exam";
+  };
   P.submits.event = function (f) {
     var e = state.event;
     e.title = f.title.value.trim(); if (!e.title) { f.title.focus(); return; }
     e.type = (f.querySelector('[name="type"]:checked') || {}).value || "other";
     e.date = f.date.value || P.today(); e.time = f.time.value || ""; e.repeat = f.repeat.value; e.note = f.note.value.trim();
     e.remind = $$('[name="remind"]:checked', f).map(function (x) { return Number(x.value); });
-    P.events.save(e); P.sheet.close(true); state.calDay = e.date; state.calMonth = e.date.slice(0, 7);
-    P.toast("Event saved", e.title + " · " + P.date(e.date), "star"); askNotifications(); P.router.resolve();
+    P.events.save(e);
+    var n = P.makeStudyPlan(e, f);
+    P.events.save(e);
+    P.sheet.close(true); state.calDay = e.date; state.calMonth = e.date.slice(0, 7);
+    P.toast("Event saved", e.title + " · " + P.date(e.date) + (n ? " · " + n + " study session" + (n > 1 ? "s" : "") + " added" : ""), "star"); askNotifications(); P.router.resolve();
   };
-  P.actions["event-delete"] = function (el) { P.events.remove(el.dataset.id); P.sheet.close(true); P.toast("Event deleted", "", "trash"); P.router.resolve(); };
+  P.actions["event-delete"] = function (el) {
+    P.tasks.all().filter(function (t) { return t.fromEvent === el.dataset.id; }).forEach(function (t) { P.tasks.remove(t.id); });
+    P.events.remove(el.dataset.id); P.sheet.close(true); P.toast("Event deleted", "", "trash"); P.router.resolve(); };
 
   /* ======================================================================
      SETTINGS
@@ -605,7 +658,8 @@
     var s = P.settings.get(), q = s.quiet, notif = window.Notification ? Notification.permission : "unsupported";
     var days = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
     var html = head("Settings", "Make Paalala work your way") +
-      '<div class="card"><h3 class="h3">' + icon("user") + ' You</h3><label class="field"><span>Name</span><input class="input" name="name" value="' + esc(s.name) + '" data-input="set"></label></div>' +
+      '<div class="card"><h3 class="h3">' + icon("user") + ' You</h3><label class="field"><span>Name</span><input class="input" name="name" value="' + esc(s.name) + '" data-input="set"></label>' +
+      '<label class="field"><span>' + icon("globe") + 'Language</span><select class="input" name="lang" data-input="set"><option value="en"' + (s.lang !== "fil" ? " selected" : "") + '>English</option><option value="fil"' + (s.lang === "fil" ? " selected" : "") + ">Filipino</option></select></label></div>" +
       '<div class="card"><h3 class="h3">' + icon("briefcase") + " School / work hours</h3>" +
       '<label class="switch"><span><strong>Quiet hours</strong><small>Only buzz + pop-up, no sound</small></span><input type="checkbox" name="quiet.on" data-input="set"' + (q.on ? " checked" : "") + '><span class="switch__ui"></span></label>' +
       '<div class="days-pick">' + days.map(function (d, i) { return '<label class="dp dp--sm"><input type="checkbox" name="quiet.day" value="' + i + '" data-input="set"' + (q.days.indexOf(i) > -1 ? " checked" : "") + "><span>" + d + "</span></label>"; }).join("") + "</div>" +
@@ -620,6 +674,7 @@
       '<a class="btn btn--ghost btn--block" href="#/checkin">' + icon("moon") + "Open today's check-in</a></div>" +
       '<div class="card"><h3 class="h3">' + icon("calendar") + ' Calendar</h3><label class="switch"><span><strong>Philippine holidays</strong><small>Show regular and special holidays</small></span><input type="checkbox" name="holidays" data-input="set"' + (s.holidays ? " checked" : "") + '><span class="switch__ui"></span></label></div>' +
       '<div class="card"><h3 class="h3">' + icon("download") + " Your data</h3><p class=\"muted\">Tasks, proof photos and events are saved only on this phone. Make a backup before changing phones.</p>" +
+      '<div class="row-actions"><button class="btn btn--ghost" type="button" data-action="export-ics">' + icon("calendar") + 'Export to calendar (.ics)</button><a class="btn btn--ghost" href="#/report">' + icon("doc") + "Monthly report (PDF)</a></div>" +
       '<div class="row-actions"><button class="btn btn--ghost" type="button" data-action="backup">' + icon("download") + 'Save backup</button><label class="btn btn--ghost">' + icon("upload") + 'Restore<input type="file" accept="application/json,.json" data-input="restore" hidden></label></div>' +
       '<button class="btn btn--ghost btn--block danger" type="button" data-action="wipe">' + icon("trash") + "Delete everything</button></div>" +
       '<div class="card install"><h3 class="h3">' + icon("phone") + ' Install Paalala</h3><p class="muted">Add it to your home screen so reminders work like an app. Android/Chrome: menu ⋮ → <b>Install app</b>. iPhone/Safari: Share → <b>Add to Home Screen</b>.</p><button class="btn btn--primary btn--block install-btn" type="button" data-action="install">' + icon("download") + "Install</button></div>" +
@@ -637,6 +692,7 @@
     else s[n] = el.value;
     P.settings.set(s);
     if (n === "sound") P.alarm.preview(el.value);
+    if (n === "lang") location.reload();
   };
   P.actions["test-alarm"] = function () { P.alarm.unlock(); P.alarm.test(); };
   P.actions.notif = function () {

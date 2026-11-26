@@ -1,9 +1,9 @@
 /* Paalala service worker — works offline, opens the right screen from notifications.
    Bump VERSION when you publish changes. */
-const VERSION = "paalala-v2";
+const VERSION = "paalala-v5";
 const CORE = [
   "./", "./index.html", "./manifest.webmanifest", "./css/app.css",
-  "./js/core.js", "./js/data.js", "./js/proof.js", "./js/alarm.js", "./js/views.js", "./js/main.js",
+  "./js/core.js", "./js/data.js", "./js/proof.js", "./js/alarm.js", "./js/views.js", "./js/progress.js", "./js/extras.js", "./js/main.js",
   "./icons/logo.svg", "./icons/ka-logo.svg", "./icons/paalala-192.png", "./icons/paalala-512.png", "./icons/paalala-apple.png",
 ];
 self.addEventListener("install", (e) => {
@@ -40,7 +40,11 @@ self.addEventListener("fetch", (e) => {
 });
 self.addEventListener("notificationclick", (e) => {
   e.notification.close();
-  const target = (e.notification.data && e.notification.data.url) || "#/today";
+  const d = e.notification.data || {};
+  let target = d.url || "#/today";
+  // notification buttons: snooze without opening the full app screen, or jump straight to the proof
+  if (e.action === "snooze" && d.key) target = "#/snooze/" + encodeURIComponent(d.key);
+  if (e.action === "prove" && d.key) target = "#/task/" + encodeURIComponent(d.key) + "?prove=1";
   e.waitUntil(self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((list) => {
     for (const c of list) { if ("focus" in c) { if (c.navigate) c.navigate("./" + target); return c.focus(); } }
     return self.clients.openWindow("./" + target);

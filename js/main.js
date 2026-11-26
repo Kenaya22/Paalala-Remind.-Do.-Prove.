@@ -6,7 +6,12 @@
   var P = window.P, $ = P.$, $$ = P.$$, R = P.router;
 
   /* ---------- routes ---------- */
-  ["welcome", "today", "add", "edit", "task", "calendar", "checkin", "settings", "about"].forEach(function (n) {
+  // from a notification's "Snooze 10 min" button
+  R.on("snooze", function (r) {
+    if (r.param) { P.alarm.snooze(r.param, 10); P.toast("Snoozed 10 minutes", "", "clock"); }
+    R.go("today", true);
+  });
+  ["welcome", "today", "add", "edit", "task", "calendar", "checkin", "settings", "about", "progress", "report"].forEach(function (n) {
     R.on(n, function (r) {
       if (n !== "welcome" && n !== "about" && !P.settings.get().onboarded) return R.go("welcome", true);
       P.views[n](r);
@@ -72,6 +77,8 @@
   window.addEventListener("offline", function () { P.toast("You're offline", "Reminders still work. Photo checks need internet the first time.", "alert", "warn"); });
 
   /* ---------- boot ---------- */
+  P.applyTheme();
+  P.applyLang();
   if (!location.hash) history.replaceState(null, "", "#/" + (P.settings.get().onboarded ? "today" : "welcome"));
   R.resolve();
   P.alarm.start();
