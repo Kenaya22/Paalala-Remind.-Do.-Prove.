@@ -54,8 +54,6 @@ python3 -m http.server 8080
 
 ## Publish free on GitHub Pages
 
-1. On GitHub: **Settings → Pages → Build and deployment → Source: GitHub Actions**.
-2. Push to `main` (or run **Actions → Deploy to GitHub Pages**).
-3. Open the link on your phone and tap **Install** (Android: menu ⋮ → Install app; iPhone: Share → Add to Home Screen).
+On GitHub: **Settings → Pages → Source: Deploy from a branch → `main` / root**. Every push to `main` goes live in about a minute.
 
 © K & A Studios
